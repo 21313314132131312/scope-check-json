@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="514" viewBox="0 0 960 514" role="img" aria-labelledby="title desc">
+  <title id="title">Scope Check: verify AI edits locally</title>
+  <desc id="desc">Illustration of the published synthetic demo. Approve only /theme equals dark. One valid edit passes and three violations are detected: extra file, unauthorized JSON field and incorrect expected value. Run the Node.js demo offline; bounded check, not a security sandbox.</desc>
+  <rect width="960" height="514" rx="22" fill="#111827"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="38" y="55" font-size="38" font-weight="700" fill="#F9FAFB">Scope Check</text>
+    <text x="38" y="87" font-size="23" fill="#CBD5E1">Verify what an AI edit actually changed.</text>
+    <rect x="38" y="111" width="884" height="48" rx="10" fill="#1E293B" stroke="#475569"/>
+    <text x="58" y="141" font-size="21" font-weight="700" fill="#E2E8F0">Approved edit only:</text>
+    <text x="264" y="141" font-size="22" font-weight="700" font-family="Consolas, monospace" fill="#93C5FD">/theme = "dark"</text>
+    <g font-size="22" font-weight="700">
+      <rect x="38" y="179" width="884" height="48" rx="9" fill="#172D2B"/>
+      <text x="58" y="210" fill="#DCFCE7">Approved edit</text>
+      <text x="899" y="210" text-anchor="end" fill="#86EFAC">PASS</text>
+      <rect x="38" y="237" width="884" height="48" rx="9" fill="#33202A"/>
+      <text x="58" y="268" fill="#FFE4E6">Extra file added</text>
+      <text x="899" y="268" text-anchor="end" fill="#FDA4AF">VIOLATION</text>
+      <rect x="38" y="295" width="884" height="48" rx="9" fill="#33202A"/>
+      <text x="58" y="326" fill="#FFE4E6">Unapproved JSON field edited</text>
+      <text x="899" y="326" text-anchor="end" fill="#FDA4AF">VIOLATION</text>
+      <rect x="38" y="353" width="884" height="48" rx="9" fill="#33202A"/>
+      <text x="58" y="384" fill="#FFE4E6">Wrong approved value</text>
+      <text x="899" y="384" text-anchor="end" fill="#FDA4AF">VIOLATION</text>
+    </g>
+    <text x="38" y="439" font-size="21" font-weight="700" fill="#E2E8F0">Try the offline Node.js demo:</text>
+    <text x="922" y="439" text-anchor="end" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#93C5FD">node tests/demo.mjs</text>
+    <path d="M38 456H922" stroke="#475569"/>
+    <text x="38" y="483" font-size="18" fill="#CBD5E1">Synthetic cases only. Bounded check, not a security sandbox.</text>
+  </g>
+</svg>

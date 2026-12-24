@@ -17,7 +17,9 @@
 
 [Scope Check Skill](./skills/scope-check/SKILL.md) packages the original CLI with a separate, read-only snapshot checker. Give it two explicitly authorized, static staging copies, one exact relative JSON target, pre-approved field paths, expected final values, and independently retained SHA-256 pins. It checks every entry in those two supplied copies (including hidden files and empty directories), as well as the target JSON and pinned approval inputs. No upload or dependencies beyond Node.js.
 
-**One-command synthetic demo (no setup files, no dependencies beyond Node):** download and extract the repository (Code → Download ZIP), then run:
+![Illustration of actual synthetic snapshot demo: approved theme edit passes; extra file, unapproved JSON field and wrong expected value each violate scope.](docs/scope-demo.svg)
+
+**One-command synthetic demo (no setup files, no dependencies beyond Node):** [download the fixed preview release](https://github.com/21313314132131312/scope-check-json/releases/tag/v0.1.0-alpha) or download and extract the repository (Code → Download ZIP), then run:
 
     node tests/demo.mjs
 
