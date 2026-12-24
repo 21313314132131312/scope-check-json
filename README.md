@@ -28,6 +28,24 @@ This produces `{"status":"PASS","total":0,"outside":0,"no_changes":true,"changes
 
 Exit 0 means no changes outside the supplied list; exit 1 means outside changes; exit 2 means invalid inputs or an error. Exit 0 with no changes does not mean the requested work was done.
 
+## Optional expected values / 可选目标值校验（CLI only）
+
+An exact scope pass does not mean the approved values are correct. To require explicit expected values as well, save a nonempty strict JSON object such as `examples/expect-theme.json`:
+
+    {"/ui/theme":"dark"}
+
+Run:
+
+    node cli.mjs --before examples/before.json --after examples/after-approved.json --allow examples/allow.txt --expect-file examples/expect-theme.json
+
+The existing result fields remain, plus `expectation_total`, `expectation_failed`, and `expectations` (each row has only `pointer` and `matched`). For the command above, the one change is allowed and its expected value matches. If the after file is unchanged and still contains `"light"`, scope alone passes, but this command exits 1 with status `EXPECTATION_FAILED`. An actual change is not required: if a target value already exists, a combined pass may still have `no_changes: true`.
+
+Combined exit codes: 0 = both checks pass; 1 = outside changes or expectation mismatch (status `OUTSIDE` takes precedence if both checks fail); 2 = invalid input or another input/bounds error. The original three-file CLI mode and output remain unchanged. The HTML demo does not implement this optional check.
+
+Each expectation key must be an exact valid pointer in the allowlist. The empty string (whole-document root) is not supported; `/` points to the empty-string key. Paths traverse objects only: arrays can be compared as complete values, never traversed by index. A missing value does not match `null`; scalars and absent ancestors cannot supply a child path. Duplicate keys, malformed JSON/pointers, excessive input and output, and attempted array traversal are rejected. Object key order and whitespace are ignored; number-token spelling is exact (1 differs from 1.0). This tool is not an RFC 6902 patch implementation.
+
+在命令行追加 `--expect-file`，可以同时检查改动是否越界、允许字段的最终值是否符合你提前指定的值。目标文件必须是非空 JSON 对象，键必须是白名单中的精确指针，缺失字段与 null 不同，数组只能整体比较，不能按下标检查。数字按原始写法精确比较。即使退出码为 0，也可能原本就满足指定值；未指定的业务目标、外部副作用及任务全部完成情况仍需人工核验。请在编辑前冻结白名单和目标文件。
+
 ## Scope format
 
 Each line in the allowlist is an exact JSON Pointer, e.g. /ui/theme. No inherited permissions, no wildcard. Arrays are compared as whole values. Whole object additions, removals and type replacements are atomic. Existing objects are compared recursively. Duplicate keys are rejected. Number tokens are compared exactly, so 1 and 1.0 are distinct; key order and whitespace are ignored.
@@ -36,6 +54,6 @@ Each line in the allowlist is an exact JSON Pointer, e.g. /ui/theme. No inherite
 
 This is a local comparison prototype, not an AI agent, approval system, security scanner, change-prevention mechanism or schema validator. Freeze the allowed paths before editing and confirm intended values independently. If the allowlist itself is widened, a passing comparison does not establish authorization.
 
-The webpage does not transmit inputs or persist them. The CLI reads explicitly supplied regular UTF-8 files and outputs paths/types, not raw field values; field names may still be sensitive. Avoid passwords or production secrets. Input/processing bounds apply. Mobile/Windows and real-user adoption are not validated. No automatic browser access.
+The webpage does not transmit inputs or persist them. The CLI reads explicitly supplied regular UTF-8 files and outputs paths/types and match flags, not raw field values; field names may still be sensitive. Avoid passwords or production secrets. Input/processing bounds apply. Mobile/Windows and real-user adoption are not validated. No automatic browser access.
 
 This project is independent of and not affiliated with Codex, Claude or other AI vendors.

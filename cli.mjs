@@ -5,6 +5,25 @@ const escapeKey=k=>k.replace(/~/g,'~0').replace(/\//g,'~1');
 function same(a,b){if(a.t!==b.t)return false;if(a.t==='obj'){if(a.v.size!==b.v.size)return false;for(let [k,v]of a.v)if(!b.v.has(k)||!same(v,b.v.get(k)))return false;return true;}if(a.t==='arr'){return a.v.length===b.v.length&&a.v.every((v,j)=>same(v,b.v[j]));}return a.v===b.v;}
 function compare(before,after,allow){let out=[],total=0;function add(p,kind){total+=p.length;if(out.length>=LIMIT.changes||total>LIMIT.output)throw Error('Too many or oversized changes / 变更数量或输出体积超限');out.push({pointer:p,kind,allowed:allow.has(p)});}function walk(a,b,p){for(const k of [...new Set([...a.v.keys(),...b.v.keys()])].sort()){let q=p+'/'+escapeKey(k);if(q.length>LIMIT.pointer)throw Error('Pointer too long / 变更路径超长');let x=a.v.get(k),y=b.v.get(k);if(!a.v.has(k))add(q,'ADDED');else if(!b.v.has(k))add(q,'REMOVED');else if(x.t!==y.t)add(q,'TYPE_CHANGED');else if(x.t==='obj')walk(x,y,q);else if(!same(x,y))add(q,x.t==='arr'?'ARRAY_CHANGED':'VALUE_CHANGED');}}walk(before,after,'');return out;}
 function check(a,b,p){return compare(parseStrict(a),parseStrict(b),allowPaths(p));}
+function verifyExpectations(after,allow,source,changes){
+ const expected=parseStrict(source).v;
+ if(!expected.size||expected.size>LIMIT.paths)throw Error('Invalid expectation count');
+ const validated=allowPaths([...expected.keys()].join('\n'));
+ if(validated.size!==expected.size)throw Error('Invalid expectation pointer');
+ let total=changes.reduce((n,c)=>n+c.pointer.length,0),out=[];
+ for(const pointer of [...expected.keys()].sort()){
+  if(!validated.has(pointer)||!allow.has(pointer))throw Error('Invalid expectation scope');
+  total+=pointer.length;if(total>LIMIT.output)throw Error('Output bounds');
+  let actual=after;
+  for(const key of pointer.slice(1).split('/').map(k=>k.replace(/~1/g,'/').replace(/~0/g,'~'))){
+   if(actual?.t==='arr')throw Error('Array traversal not supported');
+   if(actual?.t!=='obj'){actual=undefined;break;}
+   actual=actual.v.get(key);
+  }
+  out.push({pointer,matched:actual!==undefined&&same(actual,expected.get(pointer))});
+ }
+ return out;
+}
 
 import {lstatSync,openSync,fstatSync,readSync,closeSync,constants,writeFileSync} from 'node:fs';
 import {TextDecoder} from 'node:util';
@@ -26,11 +45,15 @@ function boundedRead(filepath){
 }
 function usage(){return {code:2,result:{status:'ERROR',error:'USAGE',usage:'node cli.mjs --before FILE --after FILE --allow FILE'}};}
 function main(args){
- if(args.length!==6)return usage();
- const parsed=new Map;for(let i=0;i<args.length;i+=2){const key=args[i],file=args[i+1];if(!['--before','--after','--allow'].includes(key)||parsed.has(key)||!file||file.startsWith('--'))return usage();parsed.set(key,file);}
- if(parsed.size!==3)return usage();
- const texts=[];for(const [key,name] of [['--before','before'],['--after','after'],['--allow','allowlist']]){try{texts.push(boundedRead(parsed.get(key)));}catch{return {code:2,result:{status:'ERROR',error:'INPUT_READ_OR_BOUNDS',input:name}};}}
+ if(args.length!==6&&args.length!==8)return usage();
+ const parsed=new Map;for(let i=0;i<args.length;i+=2){const key=args[i],file=args[i+1];if(!['--before','--after','--allow','--expect-file'].includes(key)||parsed.has(key)||!file||file.startsWith('--'))return usage();parsed.set(key,file);}
+ if(!['--before','--after','--allow'].every(k=>parsed.has(k))||parsed.size!==(parsed.has('--expect-file')?4:3))return usage();
+ const texts=[];for(const [key,name] of [['--before','before'],['--after','after'],['--allow','allowlist'],...(parsed.has('--expect-file')?[['--expect-file','expectations']]:[])]){try{texts.push(boundedRead(parsed.get(key)));}catch{return {code:2,result:{status:'ERROR',error:'INPUT_READ_OR_BOUNDS',input:name}};}}
  try{
+ if(parsed.has('--expect-file')){
+  const before=parseStrict(texts[0]),after=parseStrict(texts[1]),allow=allowPaths(texts[2]),changes=compare(before,after,allow),expectations=verifyExpectations(after,allow,texts[3],changes),outside=changes.reduce((n,c)=>n+Number(!c.allowed),0),expectation_failed=expectations.reduce((n,e)=>n+Number(!e.matched),0);
+  return {code:outside||expectation_failed?1:0,result:{status:outside?'OUTSIDE':expectation_failed?'EXPECTATION_FAILED':'PASS',total:changes.length,outside,no_changes:changes.length===0,changes,expectation_total:expectations.length,expectation_failed,expectations}};
+ }
  const changes=check(...texts),outside=changes.reduce((n,c)=>n+Number(!c.allowed),0);
  return {code:outside?1:0,result:{status:outside?'OUTSIDE':'PASS',total:changes.length,outside,no_changes:changes.length===0,changes}};
  }catch{return {code:2,result:{status:'ERROR',error:'INVALID_JSON_POINTER_OR_BOUNDS'}};}
