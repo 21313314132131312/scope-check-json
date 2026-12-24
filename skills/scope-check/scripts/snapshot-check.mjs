@@ -64,6 +64,7 @@ function run(argv){
   const o=scan(root,null,list(root));return [0,{status:'PASS',sha256:o.sha256,files:o.files,entries:o.entries}];
  }
  if(argv[0]!=='verify')fail();
+ const diagnostics=argv.at(-1)==='--diagnostics';if(diagnostics)argv=argv.slice(0,-1);
  const a=args(['--before-dir','--after-dir','--target','--allow','--expect-file','--before-sha256','--allow-sha256','--expect-sha256'],argv.slice(1));
  const before=absolute(a.get('--before-dir')),after=absolute(a.get('--after-dir')),target=targetName(a.get('--target'));
  if(before===parse(before).root||after===parse(after).root||inside(before,after)||inside(after,before))fail();
@@ -74,7 +75,17 @@ function run(argv){
  const ab=read(ap,as),eb=read(ep,es);pin(ab,a.get('--allow-sha256'));pin(eb,a.get('--expect-sha256'));
  const b=scan(before,target,bp),f=scan(after,target,fp);if(b.sha256!==hex(a.get('--before-sha256')))fail();
  const bm=new Map(b.records.map(x=>[x[0],JSON.stringify(x.slice(1))])),fm=new Map(f.records.map(x=>[x[0],JSON.stringify(x.slice(1))]));
- let outside=0;for(const name of new Set([...bm.keys(),...fm.keys()]))if(name!==target&&bm.get(name)!==fm.get(name))outside++;
+ let outside=0;const outsideDiagnostics=[];for(const name of [...new Set([...bm.keys(),...fm.keys()])].sort())if(name!==target&&bm.get(name)!==fm.get(name)){
+  outside++;
+  if(diagnostics){
+   // Static, bounded snapshot names only. Never report target paths/fields,
+   // content, hashes or absolute paths. Escape display-unsafe code points.
+   // Existing path rules disallow a literal backslash, making display escapes
+   // unambiguous for accepted Unicode paths without changing old validation.
+   const display=name.replace(/[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\uFFFD]/gu,ch=>'\\u{'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')+'}');
+   outsideDiagnostics.push({path:display,change:!bm.has(name)?'added':!fm.has(name)?'deleted':'type-or-content-changed'});
+  }
+ }
  // Use private temporary copies of the exact hashed bytes, never reread source files in the child.
  const tmp=mkdtempSync(join(tmpdir(),'scope-check-'));let child;
  try{const paths=['before','after','allow','expect'].map(n=>join(tmp,n));[b.targetBytes,f.targetBytes,ab,eb].forEach((buf,i)=>writeFileSync(paths[i],buf,{flag:'wx',mode:0o600}));
@@ -83,6 +94,7 @@ function run(argv){
  if(child.error||![0,1,2].includes(child.status))fail();
  const r=JSON.parse(child.stdout);if(child.status===2||Object.keys(r).length===0)fail();
  const result={status:outside||child.status===1?'VIOLATION':'PASS',outside_entries:outside,field_outside:r.outside,expectation_failed:r.expectation_failed,target_no_changes:r.no_changes,snapshot_no_changes:b.sha256===f.sha256,target_status:r.status};
+ if(diagnostics)result.outside_diagnostics=outsideDiagnostics;
  return [outside||child.status===1?1:0,result];
 }
 try{const [code,out]=run(process.argv.slice(2));console.log(JSON.stringify(out));process.exitCode=code;}catch{console.log(JSON.stringify({status:'ERROR',error:'INVALID_INPUT_OR_BOUNDS_OR_PINS'}));process.exitCode=2;}

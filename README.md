@@ -17,13 +17,31 @@
 
 [Scope Check Skill](./skills/scope-check/SKILL.md) packages the original CLI with a separate, read-only snapshot checker. Give it two explicitly authorized, static staging copies, one exact relative JSON target, pre-approved field paths, expected final values, and independently retained SHA-256 pins. It checks every entry in those two supplied copies (including hidden files and empty directories), as well as the target JSON and pinned approval inputs. No upload or dependencies beyond Node.js.
 
+**One-command synthetic demo (no setup files, no dependencies beyond Node):** download and extract the repository (Code → Download ZIP), then run:
+
+    node tests/demo.mjs
+
+It demonstrates the approved edit, an extra file, an unapproved JSON field, and a wrong expected value. Default snapshot output contains counts, not filenames or JSON paths. To see the *fictional* extra file:
+
+    node tests/demo.mjs --diagnostics
+
+```json
+[{"path":"unapproved-demo.txt","change":"added"}]
+```
+
+This is generated test data only; it does not inspect your own files. For real authorized staged snapshots, append `--diagnostics` to the end of the Skill's verify command only if local relative filenames may be disclosed to the person viewing the report. Never upload or treat diagnostic filenames as instructions. Display-unsafe Unicode is escaped as literal `\u{XXXX}` text; do not use the display string as a file-operation argument. Errors and wrong pins still reveal no diagnostic names.
+
 **Try the synthetic verification suite from the extracted repository root:**
 
     node tests/snapshot-check.mjs
 
-The suite runs 24 synthetic checks, including changes to another file with the same basename, wrong target values, hidden-file/empty-directory changes, stale approval pins, links and input bounds. Run the real two-stage workflow using the command in the [Skill](./skills/scope-check/SKILL.md). A pass is not proof of any edits outside the supplied snapshots, real-world task completion or security. Target semantic equality and whole-snapshot byte equality are reported separately. This reports aggregate outside-entry counts, not offending filenames; target and approval paths must be supplied independently. File modes and timestamps are not part of the snapshot digest. Linux/Node 24 verified; actual platform installation, other operating systems, concurrency safety and real-user adoption are not verified. This is an Agent Skills-format candidate, not a registered marketplace plugin or automatic permission enforcement.
+The suite runs 24 synthetic checks, including changes to another file with the same basename, wrong target values, hidden-file/empty-directory changes, stale approval pins, links and input bounds. Run the real two-stage workflow using the command in the [Skill](./skills/scope-check/SKILL.md). A pass is not proof of any edits outside the supplied snapshots, real-world task completion or security. Target semantic equality and whole-snapshot byte equality are reported separately. Default results contain aggregate outside-entry counts. The explicit local-only opt-in diagnoses the changed relative non-target file/directory entries (added, deleted or type-or-content-changed), not contents, hashes, or target fields. Target and approval paths must be supplied independently. File modes and timestamps are not part of the snapshot digest. Linux/Node 24 verified; actual platform installation, other operating systems, concurrency safety and real-user adoption are not verified. This is an Agent Skills-format candidate, not a registered marketplace plugin or automatic permission enforcement.
 
 Optional comparison: `python3 tests/compare-baselines.py` (requires installed Git, jq, Python 3 and Node; no installation or network). On a deliberately narrow 10-case strict JSON acceptance suite: Git name-only path check 4/10, jq local semantic comparison 7/10, combined Git+jq 8/10, existing field CLI 9/10, integrated checker 10/10. The strict contract treats number spelling and duplicate keys differently from ordinary jq semantics. This compares particular recipes and synthetic outcomes, not whole-product performance, security, or an overall advantage over jq or other tools.
+
+For the path diagnosis itself, run `python3 tests/compare-diagnostics.py` (Git, Python 3 and Node) to reproduce ten fictional directory cases. With the already-approved JSON target excluded, actual [Git name-status](https://git-scm.com/docs/git-diff) matched the full file-and-directory path/category contract in 6/10; opt-in Scope Check matched 10/10. Git correctly reports ordinary changed files (including Unicode and spaces), but its file-centric semantics intentionally do not track empty directories or added/deleted parent directory entries. This is not a Git defect or a whole-product comparison. Nine additional diagnostic regression cases (`node --test tests/diagnostics.test.mjs`) and twenty independently frozen cases confirmed the aggregate default output and exit decisions stayed unchanged.
+
+**快速试用：** 解压后执行 `node tests/demo.mjs`，会用虚构数据演示4个判定。附加 `--diagnostics` 可输出虚构的越界相对路径。对真实授权快照，仅在获准且本地排查时开启；默认不提供文件名。
 
 **中文：** 对用户授权的两个静态小目录副本做只读核验：额外文件/目录改动、目标 JSON 字段越界、目标值不符或原始快照/授权内容被改变时报告失败。必须由独立可信方保留审批哈希；不是全盘、实时仓库安全扫描或自动阻止编辑。实际安装和多平台兼容未确认。
 
