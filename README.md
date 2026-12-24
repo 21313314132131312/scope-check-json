@@ -13,6 +13,20 @@
 
 **4 changes, 3 outside scope — exit 1.** [Download the HTML file](./index.html) using GitHub’s Download raw file button, then open it locally. This checks a report after an edit, not a mechanism that prevents edits; a scope pass is not proof of task completion.
 
+## Agent Skill: verify a bounded snapshot / AI 智能体验收 Skill
+
+[Scope Check Skill](./skills/scope-check/SKILL.md) packages the original CLI with a separate, read-only snapshot checker. Give it two explicitly authorized, static staging copies, one exact relative JSON target, pre-approved field paths, expected final values, and independently retained SHA-256 pins. It checks every entry in those two supplied copies (including hidden files and empty directories), as well as the target JSON and pinned approval inputs. No upload or dependencies beyond Node.js.
+
+**Try the synthetic verification suite from the extracted repository root:**
+
+    node tests/snapshot-check.mjs
+
+The suite runs 24 synthetic checks, including changes to another file with the same basename, wrong target values, hidden-file/empty-directory changes, stale approval pins, links and input bounds. Run the real two-stage workflow using the command in the [Skill](./skills/scope-check/SKILL.md). A pass is not proof of any edits outside the supplied snapshots, real-world task completion or security. Target semantic equality and whole-snapshot byte equality are reported separately. This reports aggregate outside-entry counts, not offending filenames; target and approval paths must be supplied independently. File modes and timestamps are not part of the snapshot digest. Linux/Node 24 verified; actual platform installation, other operating systems, concurrency safety and real-user adoption are not verified. This is an Agent Skills-format candidate, not a registered marketplace plugin or automatic permission enforcement.
+
+Optional comparison: `python3 tests/compare-baselines.py` (requires installed Git, jq, Python 3 and Node; no installation or network). On a deliberately narrow 10-case strict JSON acceptance suite: Git name-only path check 4/10, jq local semantic comparison 7/10, combined Git+jq 8/10, existing field CLI 9/10, integrated checker 10/10. The strict contract treats number spelling and duplicate keys differently from ordinary jq semantics. This compares particular recipes and synthetic outcomes, not whole-product performance, security, or an overall advantage over jq or other tools.
+
+**中文：** 对用户授权的两个静态小目录副本做只读核验：额外文件/目录改动、目标 JSON 字段越界、目标值不符或原始快照/授权内容被改变时报告失败。必须由独立可信方保留审批哈希；不是全盘、实时仓库安全扫描或自动阻止编辑。实际安装和多平台兼容未确认。
+
 ## Quick local example / 快速体验
 
 1. Save `index.html` locally (on GitHub, use the file view’s Download raw file button, or Code → Download ZIP and extract the archive). Open the saved HTML in a desktop browser, not the source-code view. No installation or account is required by the HTML itself.
