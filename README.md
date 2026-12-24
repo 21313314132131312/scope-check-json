@@ -57,3 +57,13 @@ This is a local comparison prototype, not an AI agent, approval system, security
 The webpage does not transmit inputs or persist them. The CLI reads explicitly supplied regular UTF-8 files and outputs paths/types and match flags, not raw field values; field names may still be sensitive. Avoid passwords or production secrets. Input/processing bounds apply. Mobile/Windows and real-user adoption are not validated. No automatic browser access.
 
 This project is independent of and not affiliated with Codex, Claude or other AI vendors.
+
+## Run the local regression tests / 本地可复现测试
+
+After downloading and extracting the repository, run from its root (Node.js built-in test runner, no npm dependencies or network):
+
+    node --test tests/cli.test.mjs
+
+The [test file](./tests/cli.test.mjs) exercises the actual CLI using fictional temporary JSON files, checks that input bytes are unchanged, and removes its own temporary directory. It covers exit codes, no-change semantics, exact paths, array handling, invalid inputs, expected values and omission of synthetic raw value markers. The 24 tests passed on Linux Node 24.24.0; other platforms and Node versions, the HTML interface, real users and exhaustive security properties are not validated by this suite. It is a regression check, not an approval or security guarantee.
+
+下载完整仓库后在解压目录运行上述命令，无需安装 npm 依赖、无需联网。24 项测试使用虚构临时数据，检查 CLI 输出和输入字节不变；不测试真实隐私文件，也不能证明不存在所有安全问题。
