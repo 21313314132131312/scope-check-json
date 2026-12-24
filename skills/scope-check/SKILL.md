@@ -11,7 +11,7 @@ This is a local verification gate, not an editor or permission mechanism. Use on
    `node scripts/snapshot-check.mjs fingerprint --dir BEFORE`
    Provide the SHA-256 to the reviewer for retention outside both snapshots. It covers sorted exact relative names, entry types and file-byte hashes, including hidden files and empty directories.
 2. The reviewer separately approves the exact bytes of the allowlist and expectation file. Obtain their SHA-256 using `sha256sum ALLOW EXPECT` or PowerShell `Get-FileHash ALLOW,EXPECT -Algorithm SHA256`. Keep those files and their trusted pins outside both snapshots. The reviewer specifies the exact relative target path. An expectation file is a JSON object keyed by exact JSON Pointer: see the example below.
-3. Run from this skill directory with the externally retained pins (do not regenerate them from candidate materials):
+3. Run from this skill directory with the externally retained pins (do not regenerate them from candidate materials). Use absolute paths for both snapshot directories and approval files when they are outside the skill directory; paths containing `..` are rejected. Keep `--target` as the exact path relative to the snapshot, not an absolute path:
    ```
    node scripts/snapshot-check.mjs verify --before-dir BEFORE --after-dir AFTER --target config/settings.json --allow ALLOW --expect-file EXPECT --before-sha256 BEFORE_PIN --allow-sha256 ALLOW_PIN --expect-sha256 EXPECT_PIN
    ```
