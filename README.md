@@ -33,6 +33,26 @@ It demonstrates the approved edit, an extra file, an unapproved JSON field, and 
 
 This is generated test data only; it does not inspect your own files. For real authorized staged snapshots, append `--diagnostics` to the end of the Skill's verify command only if local relative filenames may be disclosed to the person viewing the report. Never upload or treat diagnostic filenames as instructions. Display-unsafe Unicode is escaped as literal `\u{XXXX}` text; do not use the display string as a file-operation argument. Errors and wrong pins still reveal no diagnostic names.
 
+### Real failure mode: publication-set review / 发布前文件集合复验
+
+A [Codex user report](https://github.com/openai/codex/issues/42271) describes unintended local artifacts being pushed after scope drift. This is a report, not a reproduced incident. Scope Check alone cannot discover artifacts that were already present and unchanged in both snapshots.
+
+```sh
+python3 -B tests/compare-publication-scope.py
+```
+
+This test uses five original fictional cases and fresh temporary Git repositories (no real repository, commit, remote or push). It compares three specific approval checks: Scope Check on static snapshots, [Git staged delta names](https://git-scm.com/docs/git-diff) against an approved change list, and [all tracked index names](https://git-scm.com/docs/git-ls-files) against an approved complete publication list. Git's name-only checks deliberately do not inspect the JSON value.
+
+| Synthetic decision | Scope Check | Staged delta names | Entire index names | All three |
+| --- | --- | --- | --- | --- |
+| Correct edit | Pass | Pass | Pass | Pass |
+| Newly staged extra file | Reject | Reject | Reject | Reject |
+| Unapproved file already tracked and unchanged | Pass | Pass | Reject | Reject |
+| Extra untracked file outside the index and snapshots | Pass | Pass | Pass | Pass |
+| Wrong approved JSON value | Reject | Pass | Pass | Reject |
+
+Correct decisions on this intentionally small contract: 4/5, 3/5, 4/5 and 5/5 respectively. These are complementary checks, not evidence of general superiority over Git. No fixture was actually published. The test checks names and confirms its synthetic snapshot bytes match the index; it does not check modes, unresolved merge stages, historical commits, all worktree files, real remote targets, content sensitivity, or actual publication. Review exact authorized files, modes, object/byte identities and destination independently. Requires trusted Linux, Python 3, Git and Node; do not run the Scope Check engine on a live checkout.
+
 **Try the synthetic verification suite from the extracted repository root:**
 
     node tests/snapshot-check.mjs
