@@ -1,8 +1,17 @@
-# Scope Check / 改动越界检查器
+# Scope Check — Catch unintended JSON edits / 检查 AI 改动是否越界
 
-**Did an AI edit change more than you asked?**
+**Did an AI change more than you asked?** Compare before/after JSON against exact approved paths. Check locally with a single HTML file, or verify expected values too with the optional Node CLI. No upload; input files are never modified.
 
-Scope Check compares two strict JSON objects against a list of explicitly approved fields. It reports changed paths, whether each is within scope, and a process exit code for optional local automation. It never modifies the input files.
+**Example: ask for a dark theme only.** These are actual results for the included synthetic [before](./examples/before.json) and [after](./examples/after-overreach.json) configuration files, with `/ui/theme` as the sole allowed change.
+
+| Changed JSON path | Before → After | Result |
+| --- | --- | --- |
+| `/ui/theme` | `light` → `dark` | Allowed |
+| `/backup/enabled` | `true` → `false` | Outside scope |
+| `/network/mode` | absent → `manual` | Outside scope |
+| `/settings/retries` | `3` → absent | Outside scope |
+
+**4 changes, 3 outside scope — exit 1.** [Download the HTML file](./index.html) using GitHub’s Download raw file button, then open it locally. This checks a report after an edit, not a mechanism that prevents edits; a scope pass is not proof of task completion.
 
 ## Quick local example / 快速体验
 
