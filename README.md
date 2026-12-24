@@ -109,6 +109,10 @@ Each expectation key must be an exact valid pointer in the allowlist. The empty 
 
 在命令行追加 `--expect-file`，可以同时检查改动是否越界、允许字段的最终值是否符合你提前指定的值。目标文件必须是非空 JSON 对象，键必须是白名单中的精确指针，缺失字段与 null 不同，数组只能整体比较，不能按下标检查。数字按原始写法精确比较。即使退出码为 0，也可能原本就满足指定值；未指定的业务目标、外部副作用及任务全部完成情况仍需人工核验。请在编辑前冻结白名单和目标文件。
 
+## Experimental JSONC exact-token check / JSONC 保留原文实验
+
+VS Code [uses JSON with comments](https://code.visualstudio.com/docs/languages/json) for some configuration files. The main Scope Check remains **strict JSON**: do not remove comments to claim original edits were authorized. The separate [experimental JSONC exact-token checker](./experimental/jsonc-exact/README.md) verifies a deliberately narrow flat scalar configuration by requiring that every byte except one explicitly approved scalar token match. It does not automatically edit files, support nested JSONC, validate live settings, or implement the snapshot/approval gate. Optional Linux/Python 3 experiment only.
+
 ## Scope format
 
 Each line in the allowlist is an exact JSON Pointer, e.g. /ui/theme. No inherited permissions, no wildcard. Arrays are compared as whole values. Whole object additions, removals and type replacements are atomic. Existing objects are compared recursively. Duplicate keys are rejected. Number tokens are compared exactly, so 1 and 1.0 are distinct; key order and whitespace are ignored.
